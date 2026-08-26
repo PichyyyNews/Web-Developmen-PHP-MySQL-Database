@@ -430,19 +430,19 @@ WHERE `amount` = 0 AND `status` = 'inactive';
 
 ---
 
-## 10. แบบฝึกหัดทบทวนคำสั่ง SQL เข้มข้น (10 ข้อพร้อมเฉลย)
+## 10. แบบฝึกหัดทบทวนคำสั่ง SQL เพื่อฝึกปฏิบัติจริง (10 ข้อ)
 
-ให้ผู้เรียนฝึกเขียนและรันคำสั่งบน phpMyAdmin:
+ให้นักเรียนฝึกเขียนและรันคำสั่ง SQL บน phpMyAdmin ตามโจทย์ต่อไปนี้:
 
-| ข้อ | โจทย์ | คำสั่ง SQL เฉลย |
+| ข้อ | โจทย์แบบฝึกหัด | คำใบ้เทคนิคที่ใช้ (Hints / Keywords) |
 | :---: | :--- | :--- |
-| **1** | ค้นหาสินค้าทั้งหมดที่มีราคาเกิน 1,000 บาท เรียงจากแพงไปถูก | `SELECT * FROM products WHERE price > 1000 ORDER BY price DESC;` |
-| **2** | ค้นหาสินค้าที่มีคำว่า "RGB" หรือ "Gaming" อยู่ในชื่อ | `SELECT * FROM products WHERE name LIKE '%RGB%' OR name LIKE '%Gaming%';` |
-| **3** | ค้นหาสินค้าที่สต็อกเหลือ 0 ถึง 10 ชิ้น | `SELECT * FROM products WHERE amount BETWEEN 0 AND 10;` |
-| **4** | แสดงชื่อสินค้า คู่กับชื่อหมวดหมู่ โดยใช้ `INNER JOIN` | `SELECT p.name, c.name AS category FROM products p INNER JOIN categories c ON p.category_id = c.id;` |
-| **5** | นับจำนวนสินค้าทั้งหมดในแต่ละหมวดหมู่ | `SELECT category_id, COUNT(*) FROM products GROUP BY category_id;` |
-| **6** | หามูลค่าสต็อกรวม (`price * amount`) ของสินค้าทั้งหมด | `SELECT SUM(price * amount) AS grand_total FROM products;` |
-| **7** | ค้นหาสินค้าที่มีราคาแพงที่สุด 3 อันดับแรก | `SELECT * FROM products ORDER BY price DESC LIMIT 3;` |
-| **8** | อัปเดตสินค้า id = 3 ให้เปลี่ยนชื่อและเพิ่มสต็อกอีก 5 ชิ้น | `UPDATE products SET name = 'จอ Gaming 27 นิ้ว 180Hz', amount = amount + 5 WHERE id = 3;` |
-| **9** | ค้นหาหมวดหมู่ที่ไม่มีสินค้าอยู่เลย (ใช้ `LEFT JOIN ... WHERE p.id IS NULL`) | `SELECT c.name FROM categories c LEFT JOIN products p ON c.id = p.category_id WHERE p.id IS NULL;` |
-| **10** | ลบสินค้าที่มีสต็อกเท่ากับ 0 และราคาต่ำกว่า 100 บาท | `DELETE FROM products WHERE amount = 0 AND price < 100;` |
+| **1** | ค้นหาสินค้าทั้งหมดที่มีราคาเกิน 1,000 บาท เรียงจากราคาสูงไปต่ำ | `SELECT`, `WHERE`, `ORDER BY ... DESC` |
+| **2** | ค้นหาสินค้าที่มีคำว่า "RGB" หรือ "Gaming" อยู่ในชื่อสินค้า | `WHERE ... LIKE`, `OR` |
+| **3** | ค้นหาสินค้าที่สต็อกเหลือระหว่าง 0 ถึง 10 ชิ้น | `BETWEEN ... AND` |
+| **4** | แสดงชื่อสินค้า คู่กับชื่อหมวดหมู่ (ดึงข้อมูลเชื่อมโยงข้ามตาราง) | `INNER JOIN ... ON` |
+| **5** | นับจำนวนสินค้าทั้งหมดแยกตามแต่ละหมวดหมู่ | `COUNT()`, `GROUP BY` |
+| **6** | หามูลค่าสต็อกรวม (`price * amount`) ของสินค้าทั้งหมดในร้าน | `SUM()` |
+| **7** | ค้นหาสินค้าที่มีราคาแพงที่สุด 3 อันดับแรก | `ORDER BY ... DESC`, `LIMIT` |
+| **8** | อัปเดตสินค้า `id = 3` ให้เปลี่ยนชื่อสินค้าใหม่ และเพิ่มสต็อกขึ้นอีก 5 ชิ้น | `UPDATE ... SET`, `WHERE` |
+| **9** | ค้นหาหมวดหมู่สินค้าที่ **"ยังไม่มีสินค้าวางขายเลยแม้แต่ชิ้นเดียว"** | `LEFT JOIN`, `WHERE ... IS NULL` |
+| **10** | ลบสินค้าที่มีสต็อกเท่ากับ 0 และราคาต่ำกว่า 100 บาท ออกจากระบบ | `DELETE FROM`, `WHERE ... AND` |
