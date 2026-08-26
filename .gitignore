@@ -1,0 +1,29 @@
+﻿# Composer
+/vendor/
+composer.phar
+composer.lock
+
+# Environment & Credentials
+.env
+.env.local
+.env.*.local
+config/env.php
+config/secrets.php
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Log files & Uploads
+*.log
+logs/
+uploads/
+temp/
+tmp/
