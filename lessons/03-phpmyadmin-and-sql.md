@@ -1,119 +1,363 @@
-﻿# ขั้นที่ 3: การสร้าง Database ผ่าน phpMyAdmin & คำสั่ง SQL พื้นฐาน
-> **ระยะเวลาโดยประมาณ:** 45 นาที  
-> **เป้าหมาย:** สร้างฐานข้อมูลจริงบน phpMyAdmin, กำหนด Charset/Collation ที่ถูกต้อง, นำเข้าสคริปต์ SQL, ใช้เครื่องมือ Designer และฝึกฝนคำสั่ง SQL สำคัญ (INSERT, SELECT, UPDATE, DELETE, JOIN)
+﻿# ขั้นที่ 3: การสร้าง Database ผ่าน phpMyAdmin & คำสั่ง SQL ฉบับละเอียดสมบูรณ์
+> **ระยะเวลาโดยประมาณ:** 45 - 60 นาที  
+> **เป้าหมาย:** เข้าใจการจัดหมวดหมู่คำสั่ง SQL (DDL, DML, DQL), การตั้งค่า Database บน phpMyAdmin ให้รองรับภาษาไทย 100%, การใช้งานแท็บ Designer และเจาะลึกไวยากรณ์คำสั่ง SQL ครบทุกมิติ (CRUD, Aggregate Functions, GROUP BY, HAVING, JOINs) พร้อมตัวอย่างจริงและโจทย์ฝึกฝน
 
 ---
 
-## 1. การสร้างฐานข้อมูล (Database Creation) บน phpMyAdmin
+## 1. การจัดหมวดหมู่คำสั่งภาษา SQL (SQL Command Categories)
+
+ภาษา SQL (Structured Query Language) แบ่งออกเป็นกลุ่มคำสั่งหลักตามลักษณะการทำงาน ดังนี้:
+
+```text
+┌────────────────────────────────────────────────────────────────────────┐
+│                              SQL COMMANDS                              │
+├─────────────────┬─────────────────┬──────────────────┬─────────────────┤
+│   DDL (โครงสร้าง) │   DML (จัดการข้อมูล)│   DQL (สืบค้นข้อมูล) │  TCL (ควบคุมธุรกรรม)│
+├─────────────────┼─────────────────┼──────────────────┼─────────────────┤
+│ • CREATE        │ • INSERT        │ • SELECT         │ • START TRANS   │
+│ • ALTER         │ • UPDATE        │   (WHERE, JOIN,  │ • COMMIT        │
+│ • DROP          │ • DELETE        │    GROUP BY,     │ • ROLLBACK      │
+│ • TRUNCATE      │                 │    HAVING)       │                 │
+└─────────────────┴─────────────────┴──────────────────┴─────────────────┘
+```
+
+---
+
+## 2. การสร้างและตั้งค่า Database บน phpMyAdmin
 
 1. เปิด Browser แล้วไปที่ `http://localhost/phpmyadmin`
-2. คลิกเมนู **New** (หรือ "ฐานข้อมูล / Databases") ทางแถบเมนูด้านซ้าย
+2. คลิกเมนู **New** (สร้างฐานข้อมูลใหม่) ทางแถบซ้าย
 3. กำหนดชื่อฐานข้อมูล: `inventory_db`
-4. **การเลือก Collation (การจัดเรียงและการเข้ารหัสตัวอักษร):**
-   - เลือกเป็น: `utf8mb4_unicode_ci`
+4. **เลือก Collation:** `utf8mb4_unicode_ci` (หรือ `utf8mb4_general_ci`)
 
 > [!IMPORTANT]
-> **ทำไมต้องเป็น `utf8mb4` แทนที่จะเป็น `utf8` ธรรมดา?**  
-> ใน MySQL มาตรฐานเดิม `utf8` เก็บตัวอักษรได้สูงสุด 3 Bytes ทำให้ไม่สามารถรองรับ Emoji 😃 หรือตัวอักษรภาษาพิเศษบางประเภทได้  
-> การเลือก `utf8mb4` จะเก็บได้เต็ม 4 Bytes รองรับภาษาไทย สัญลักษณ์พิเศษ และ Emoji ได้สมบูรณ์ 100%
+> **ทำไมต้องเลือก `utf8mb4`?**  
+> `utf8mb4` รองรับการเข้ารหัสตัวอักษรขนาด 4 Bytes ทำให้จัดเก็บ **ภาษาไทย สระ วรรณยุกต์ อักขระพิเศษ และ Emoji 😃 ได้ครบถ้วน 100%** โดยไม่เกิดปัญหาตัวหนังสือกลายเป็นเครื่องหมายคำถาม `???` หรือสี่เหลี่ยม
 
 ---
 
-## 2. การสร้างตารางด้วย SQL Script (DDL)
+## 3. เจาะลึกคำสั่ง DDL: สร้างและแก้ไขโครงสร้างตาราง (Data Definition Language)
 
-คลิกที่ฐานข้อมูล `inventory_db` -> ไปที่แท็บ **SQL** แล้วนำโค้ดด้านล่างนี้ไปวางและกดปุ่ม **Go (ลงมือทำ)**:
+### 3.1 การสร้างตาราง (`CREATE TABLE`)
+สร้างตาราง `categories` และ `products` พร้อมกำหนด Primary Key, Foreign Key, Default Value และ Constraints:
 
 ```sql
--- 1. สร้างตาราง categories (หมวดหมู่สินค้า)
+-- 1. สร้างตารางหมวดหมู่สินค้า
 CREATE TABLE IF NOT EXISTS `categories` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `name` VARCHAR(100) NOT NULL UNIQUE
+  `name` VARCHAR(100) NOT NULL UNIQUE,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. สร้างตาราง products (สินค้า)
+-- 2. สร้างตารางสินค้า
 CREATE TABLE IF NOT EXISTS `products` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `category_id` INT NOT NULL,
   `name` VARCHAR(150) NOT NULL,
-  `price` DECIMAL(10, 2) NOT NULL,
+  `price` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
   `amount` INT NOT NULL DEFAULT 0,
+  `status` ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT `fk_products_categories` 
     FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) 
-    ON DELETE RESTRICT ON UPDATE CASCADE
+    ON DELETE RESTRICT 
+    ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-### คำอธิบาย Option สำคัญ:
-- `ENGINE=InnoDB`: Storage Engine มาตรฐานที่รองรับ Transaction และ Foreign Key Constraint
-- `ON DELETE RESTRICT`: ป้องกันไม่ให้ลบหมวดหมู่ หากยังมีสินค้าในหมวดหมู่นั้นเหลืออยู่
-- `ON UPDATE CASCADE`: หากมีการเปลี่ยนรหัส `id` ของหมวดหมู่ รหัสในตารางสินค้าจะอัปเดตตามอัตโนมัติ
+#### อธิบาย Attributes & Constraints สำคัญ:
+- `AUTO_INCREMENT`: กำหนดให้ฐานข้อมูลเพิ่มตัวเลข `id` อัตโนมัติ (1, 2, 3, ...)
+- `NOT NULL`: บังคับว่าคอลัมน์นี้ต้องมีค่าเสมอ ห้ามว่าง
+- `UNIQUE`: ป้องกันค่าซ้ำ (เช่น ชื่อหมวดหมู่ห้ามซ้ำกัน)
+- `DECIMAL(10, 2)`: ตัวเลขทศนิยม 10 หลัก รวมทศนิยม 2 ตำแหน่ง สำหรับราคาเงิน
+- `ON DELETE RESTRICT`: ป้องกันการลบหมวดหมู่ หากยังมีสินค้าในหมวดหมู่นั้นอ้างอิงอยู่
+- `ON UPDATE CASCADE`: เมื่อรหัส `id` ของหมวดหมู่เปลี่ยน รหัสในตารางสินค้าจะเปลี่ยนตามอัตโนมัติ
 
 ---
 
-## 3. การตรวจสอบความสัมพันธ์ผ่านแท็บ "Designer"
+### 3.2 การปรับแต่งโครงสร้างตารางภายหลัง (`ALTER TABLE`)
 
-1. คลิกเลือกฐานข้อมูล `inventory_db` ทางแถบซ้าย
-2. คลิกที่แท็บ **More** -> เลือก **Designer (ผู้ออกแบบ)**
-3. จะปรากฏหน้าจอ Visual แสดงกล่องตาราง `categories` และ `products` พร้อมเส้นโยง Foreign Key ชี้หากัน ช่วยให้เห็นภาพรวมความสัมพันธ์ได้อย่างชัดเจน
-
----
-
-## 4. ทดสอบคำสั่ง SQL พื้นฐาน (DML - Data Manipulation Language)
-
-### 4.1 คำสั่ง `INSERT` (เพิ่มข้อมูล)
+เมื่อต้องการเพิ่ม ลบ หรือแก้ไขคอลัมน์ในตารางที่มีอยู่แล้ว:
 
 ```sql
--- เพิ่มข้อมูลหมวดหมู่
-INSERT INTO `categories` (`name`) VALUES 
-('อุปกรณ์คอมพิวเตอร์'),
-('เครื่องเขียน'),
-('เครื่องใช้ไฟฟ้า');
+-- เพิ่มคอลัมน์ barcode เข้าไปในตาราง products
+ALTER TABLE `products` ADD `barcode` VARCHAR(50) NULL AFTER `name`;
 
--- เพิ่มข้อมูลสินค้า (ระบุ category_id ให้ตรงกับ id ของ categories)
-INSERT INTO `products` (`category_id`, `name`, `price`, `amount`) VALUES 
-(1, 'คีย์บอร์ดกลไก Mechanical Keyboard RGB', 1890.00, 25),
-(1, 'เมาส์ไร้สาย Ergonomic Wireless Mouse', 650.00, 40),
-(1, 'จอคอมพิวเตอร์ Gaming 27 นิ้ว 165Hz', 6900.00, 10),
-(2, 'สมุดบันทึกริมลวด A5 ปกแข็ง', 85.00, 100),
-(3, 'พัดลมตั้งโต๊ะ USB ขนาดพกพา', 290.00, 15);
+-- แก้ไขชนิดข้อมูลของคอลัมน์ (เช่น ขยายความยาว name)
+ALTER TABLE `products` MODIFY `name` VARCHAR(255) NOT NULL;
+
+-- เปลี่ยนชื่อคอลัมน์
+ALTER TABLE `products` CHANGE `amount` `stock_quantity` INT NOT NULL DEFAULT 0;
+
+-- เปลี่ยนชื่อกลับเป็น amount
+ALTER TABLE `products` CHANGE `stock_quantity` `amount` INT NOT NULL DEFAULT 0;
+
+-- ลบคอลัมน์ที่ไม่ต้องการออก
+ALTER TABLE `products` DROP COLUMN `barcode`;
 ```
 
 ---
 
-### 4.2 คำสั่ง `SELECT` (ค้นหาและแสดงผล)
+### 3.3 การลบตารางและล้างข้อมูล (`DROP` vs `TRUNCATE`)
+
+| คำสั่ง | พฤติกรรม | การรีเซ็ต Auto-Increment | กู้คืน (Rollback) |
+| :--- | :--- | :---: | :---: |
+| `DROP TABLE products;` | ลบทั้งโครงสร้างตารางและข้อมูลทิ้งทั้งหมด | ตารางหายไป | ❌ ไม่ได้ |
+| `TRUNCATE TABLE products;` | ลบข้อมูลทั้งหมดทิ้งอย่างรวดเร็ว แต่โครงสร้างตารางยังอยู่ | ✅ รีเซ็ตเริ่มนับ 1 ใหม่ | ❌ ไม่ได้ |
+| `DELETE FROM products;` | ทยอยลบข้อมูลทีละแถว โครงสร้างตารางยังอยู่ | ❌ ไม่รีเซ็ต (นับต่อจากเดิม) | ✅ ได้ (หากใช้ Transaction) |
+
+---
+
+## 4. เจาะลึกคำสั่ง `INSERT INTO`: การเพิ่มข้อมูล
+
+### 4.1 การเพิ่มข้อมูลแถวเดียว (Single Row Insert)
+ระบุชื่อคอลัมน์ชัดเจนเสมอ (Best Practice):
 
 ```sql
--- 1. ดึงข้อมูลสินค้าทั้งหมด
-SELECT * FROM `products`;
+INSERT INTO `categories` (`name`) 
+VALUES ('อุปกรณ์คอมพิวเตอร์');
+```
 
--- 2. ดึงเฉพาะชื่อและราคา พร้อมตั้งชื่อ Alias
-SELECT `name` AS `product_name`, `price` FROM `products`;
+### 4.2 การเพิ่มข้อมูลหลายแถวพร้อมกันในคำสั่งเดียว (Multi-Row / Bulk Insert)
+ช่วยประหยัดเวลาและลดการเชื่อมต่อ Database:
 
--- 3. ค้นหาแบบมีเงื่อนไข (WHERE) สินค้าที่มีราคามากกว่า 500 บาท
-SELECT * FROM `products` WHERE `price` > 500;
+```sql
+-- เพิ่มหมวดหมู่พร้อมกันหลายรายการ
+INSERT INTO `categories` (`name`) VALUES 
+('เครื่องเขียน & อุปกรณ์สำนักงาน'),
+('เครื่องใช้ไฟฟ้าและอิเล็กทรอนิกส์'),
+('เฟอร์นิเจอร์สำนักงาน');
 
--- 4. การจัดเรียง (ORDER BY) จากราคาสูงไปต่ำ (DESC)
+-- เพิ่มข้อมูลสินค้าตัวอย่าง
+INSERT INTO `products` (`category_id`, `name`, `price`, `amount`, `status`) VALUES 
+(1, 'คีย์บอร์ดกลไก Mechanical RGB (Blue Switch)', 1890.00, 25, 'active'),
+(1, 'เมาส์ไร้สาย Ergonomic Wireless Mouse', 650.00, 40, 'active'),
+(1, 'จอคอมพิวเตอร์ Gaming 27 นิ้ว 165Hz IPS', 6900.00, 8, 'active'),
+(1, 'แผ่นรองเมาส์ขนาดใหญ่ Speed Edition', 250.00, 50, 'active'),
+(2, 'สมุดบันทึกริมลวด A5 ปกแข็ง สไตล์มินิมอล', 85.00, 120, 'active'),
+(2, 'ปากกาเจลหมึกน้ำเงิน 0.5 มม. (กล่อง 12 ด้าม)', 150.00, 60, 'active'),
+(3, 'พัดลมตั้งโต๊ะ USB ขนาดพกพาปรับความแรงได้ 3 ระดับ', 290.00, 15, 'active'),
+(3, 'ปลั๊กพ่วง 4 ช่อง ยาว 3 เมตร มาตรฐาน มอก.', 420.00, 3, 'active'),
+(4, 'เก้าอี้เพื่อสุขภาพ Ergonomic Chair', 4990.00, 5, 'active');
+```
+
+---
+
+## 5. เจาะลึกคำสั่ง `SELECT`: การสืบค้นข้อมูลขั้นสูง (DQL)
+
+คำสั่ง `SELECT` เป็นคำสั่งที่มีความยืดหยุ่นและใช้งานบ่อยที่สุดในการพัฒนาเว็บแอปพลิเคชัน
+
+### 5.1 โครงสร้างมาตรฐานของคำสั่ง SELECT
+
+```sql
+SELECT column1, column2, ...
+FROM table_name
+[JOIN another_table ON condition]
+[WHERE condition]
+[GROUP BY column]
+[HAVING group_condition]
+[ORDER BY column ASC|DESC]
+[LIMIT count OFFSET offset];
+```
+
+---
+
+### 5.2 การเลือกคอลัมน์ และการตั้งชื่อ Alias (`AS`)
+
+```sql
+-- 1. เลือกเฉพาะคอลัมน์ที่ต้องการ (หลีกเลี่ยง SELECT * บน Production เพื่อ Performance)
+SELECT `name`, `price`, `amount` FROM `products`;
+
+-- 2. ตั้งชื่อ Alias ให้อ่านง่าย และคำนวณมูลค่าสต็อกรวมของแต่ละสินค้า
+SELECT 
+    `name` AS `product_name`,
+    `price` AS `unit_price`,
+    `amount` AS `stock_qty`,
+    (`price` * `amount`) AS `total_stock_value`
+FROM `products`;
+```
+
+---
+
+### 5.3 การกรองข้อมูลด้วย `WHERE` Clauses
+
+#### 1) การเปรียบเทียบพื้นฐาน (`=`, `!=`, `>`, `<`, `>=`, `<=`)
+```sql
+-- สินค้าที่มีราคามากกว่า 1,000 บาท
+SELECT * FROM `products` WHERE `price` > 1000.00;
+
+-- สินค้าที่สต็อกเหลือน้อยกว่าหรือเท่ากับ 5 ชิ้น (สินค้าใกล้หมด)
+SELECT * FROM `products` WHERE `amount` <= 5;
+```
+
+#### 2) ตัวดำเนินการช่วง `BETWEEN ... AND`
+```sql
+-- สินค้าที่มีราคาตั้งแต่ 500 ถึง 2,000 บาท
+SELECT * FROM `products` WHERE `price` BETWEEN 500.00 AND 2000.00;
+```
+
+#### 3) ตัวดำเนินการกลุ่ม `IN (...)` และ `NOT IN (...)`
+```sql
+-- สินค้าที่อยู่ในหมวดหมู่ ID 1 หรือ ID 3
+SELECT * FROM `products` WHERE `category_id` IN (1, 3);
+
+-- สินค้าที่ไม่อยู่ในหมวดหมู่ 4
+SELECT * FROM `products` WHERE `category_id` NOT IN (4);
+```
+
+#### 4) การค้นหาข้อความด้วย `LIKE` และ Wildcards
+- `%` แทนตัวอักษรใดๆ จำนวนกี่ตัวก็ได้ (0 ตัวขึ้นไป)
+- `_` แทนตัวอักษรใดๆ เพียง 1 ตัวอักษร
+
+```sql
+-- ค้นหาสินค้าที่มีคำว่า "Wireless" อยู่ตรงไหนก็ได้ในชื่อ
+SELECT * FROM `products` WHERE `name` LIKE '%Wireless%';
+
+-- ค้นหาสินค้าที่ขึ้นต้นด้วยคำว่า "เมาส์"
+SELECT * FROM `products` WHERE `name` LIKE 'เมาส์%';
+
+-- ค้นหาสินค้าที่ลงท้ายด้วยคำว่า "RGB"
+SELECT * FROM `products` WHERE `name` LIKE '%RGB';
+```
+
+#### 5) การตรวจสอบค่าว่าง (`IS NULL` และ `IS NOT NULL`)
+> ⚠️ **คำเตือน:** ห้ามเขียน `WHERE barcode = NULL` เด็ดขาด เพราะ NULL ใน SQL มีค่า Unknown ต้องใช้ `IS NULL` เสมอ
+
+```sql
+-- ค้นหาสินค้าที่ยังไม่ได้กำหนดหมวดหมู่ (ถ้ามี)
+SELECT * FROM `products` WHERE `category_id` IS NULL;
+```
+
+---
+
+### 5.4 ตัวดำเนินการทางตรรกะ (`AND`, `OR`, `NOT`) และการจัดลำดับด้วยวงเล็บ
+
+```sql
+-- สินค้าในหมวดหมู่ 1 ที่มีราคาเกิน 1,000 บาท
+SELECT * FROM `products` 
+WHERE `category_id` = 1 AND `price` > 1000;
+
+-- สินค้าที่ราคาถูกกว่า 300 หรือ สต็อกเหลือมากกว่า 50 ชิ้น
+SELECT * FROM `products` 
+WHERE `price` < 300 OR `amount` > 50;
+
+-- 💡 การใช้วงเล็บเพื่อควบคุมลำดับการประมวลผล (Priority)
+SELECT * FROM `products` 
+WHERE (`category_id` = 1 OR `category_id` = 2) 
+  AND `price` >= 500;
+```
+
+---
+
+### 5.5 การจัดเรียงลำดับ (`ORDER BY`)
+
+```sql
+-- เรียงลำดับจากราคาถูกไปแพง (ASC - Ascending: น้อย -> มาก เป็นค่าเริ่มต้น)
+SELECT * FROM `products` ORDER BY `price` ASC;
+
+-- เรียงลำดับจากราคาแพงไปถูก (DESC - Descending: มาก -> น้อย)
 SELECT * FROM `products` ORDER BY `price` DESC;
 
--- 5. การจำกัดจำนวนแถว (PAGINATION: LIMIT, OFFSET)
-SELECT * FROM `products` LIMIT 3 OFFSET 0;
+-- เรียงตามหมวดหมู่ก่อน แล้วตามด้วยราคาสูงไปต่ำภายในแต่ละหมวดหมู่
+SELECT * FROM `products` ORDER BY `category_id` ASC, `price` DESC;
 ```
 
 ---
 
-### 4.3 คำสั่ง `INNER JOIN` (ดึงข้อมูลข้ามตาราง)
+### 5.6 การแบ่งหน้าข้อมูล (`LIMIT` & `OFFSET`) สำหรับ Web Pagination
 
-เนื่องจากตาราง `products` เก็บแค่ `category_id` (เป็นตัวเลข) หากเราต้องการแสดง **"ชื่อหมวดหมู่"** ควบคู่ไปด้วย ต้องใช้คำสั่ง `JOIN`:
+```sql
+-- ดึงข้อมูล 5 รายการแรก (หน้า 1)
+SELECT * FROM `products` ORDER BY `id` ASC LIMIT 5 OFFSET 0;
+
+-- ดึงข้อมูล 5 รายการถัดไป (หน้า 2: ข้าม 5 แถวแรก)
+SELECT * FROM `products` ORDER BY `id` ASC LIMIT 5 OFFSET 5;
+
+-- ดึงข้อมูล 5 รายการถัดไป (หน้า 3: ข้าม 10 แถวแรก)
+SELECT * FROM `products` ORDER BY `id` ASC LIMIT 5 OFFSET 10;
+```
+
+📌 **สูตรคำนวณ Offset ในภาษา PHP สำหรับทำระบบแบ่งหน้า:**
+$$\text{OFFSET} = (\text{Page Number} - 1) \times \text{Items Per Page}$$
+
+---
+
+## 6. ฟังก์ชันสรุปผลข้อมูลและการจัดกลุ่ม (Aggregate Functions & GROUP BY)
+
+### 6.1 ฟังก์ชันสรุปผลสถิติ (Aggregate Functions)
+
+```sql
+-- 1. นับจำนวนสินค้าทั้งหมดในระบบ
+SELECT COUNT(*) AS total_items FROM `products`;
+
+-- 2. หาผลรวมมูลค่าสต็อกสินค้าทั้งหมดในโกดัง
+SELECT SUM(`price` * `amount`) AS total_inventory_value FROM `products`;
+
+-- 3. หาค่าเฉลี่ยราคาสินค้า
+SELECT AVG(`price`) AS average_price FROM `products`;
+
+-- 4. หาราคาสูงสุด และราคาต่ำสุด
+SELECT MAX(`price`) AS max_price, MIN(`price`) AS min_price FROM `products`;
+```
+
+---
+
+### 6.2 การจัดกลุ่มข้อมูล (`GROUP BY`) และการกรองผลลัพธ์กลุ่ม (`HAVING`)
+
+```sql
+-- สรุปจำนวนสินค้าและราคาสูงสุดแยกตามแต่ละหมวดหมู่
+SELECT 
+    `category_id`,
+    COUNT(*) AS total_products,
+    AVG(`price`) AS avg_price,
+    SUM(`amount`) AS total_stock
+FROM `products`
+GROUP BY `category_id`;
+```
+
+#### 💡 ความแตกต่างระหว่าง `WHERE` กับ `HAVING`:
+
+| หัวข้อ | `WHERE` | `HAVING` |
+| :--- | :--- | :--- |
+| **จังหวะการทำงาน** | กรองข้อมูลทีละแถว **ก่อน** ทำการจัดกลุ่ม | กรองข้อมูลสรุปผล **หลัง** จากทำ `GROUP BY` แล้ว |
+| **การใช้ฟังก์ชัน Aggregate** | ❌ ห้ามใช้ (เช่น `WHERE COUNT(*) > 1` ผิดไวยากรณ์) | ✅ ใช้ได้ (เช่น `HAVING COUNT(*) >= 2`) |
+
+```sql
+-- ดึงเฉพาะหมวดหมู่ที่มีจำนวนสินค้าตั้งแต่ 2 รายการขึ้นไป
+SELECT 
+    `category_id`,
+    COUNT(*) AS total_products,
+    AVG(`price`) AS avg_price
+FROM `products`
+GROUP BY `category_id`
+HAVING COUNT(*) >= 2;
+```
+
+---
+
+## 7. การเชื่อมโยงตารางด้วย SQL JOINs
+
+เมื่อข้อมูลถูกแยกออกเป็นหลายตารางตามหลัก Normalization เราใช้ **JOIN** เพื่อนำข้อมูลที่เกี่ยวข้องกันกลับมารวมกันแสดงผล
+
+```text
+       INNER JOIN                   LEFT JOIN
+  ┌─────────┬─────────┐       ┌─────────┬─────────┐
+  │         │ ครบทั้ง  │       │ ตารางซ้าย│ ครบทั้ง  │
+  │ ตารางซ้าย│ 2 ตาราง │       │ ทั้งหมด │ 2 ตาราง │
+  │         │ (Match) │       │ (All L) │ (Match) │
+  └─────────┴─────────┘       └─────────┴─────────┘
+```
+
+### 7.1 `INNER JOIN` (ดึงเฉพาะแถวที่ข้อมูลตรงกันทั้งสองฝั่ง)
 
 ```sql
 SELECT 
-    p.id,
+    p.id AS product_id,
     p.name AS product_name,
     c.name AS category_name,
     p.price,
-    p.amount,
-    p.created_at
+    p.amount
 FROM `products` AS p
 INNER JOIN `categories` AS c ON p.category_id = c.id
 ORDER BY p.id ASC;
@@ -121,31 +365,81 @@ ORDER BY p.id ASC;
 
 ---
 
-### 4.4 คำสั่ง `UPDATE` (แก้ไขข้อมูล)
-
-> [!CAUTION]
-> **สำคัญมาก:** ต้องระบุเงื่อนไข `WHERE` เสมอ! หากไม่ใส่ `WHERE` ข้อมูลทุกแถวในตารางจะถูกเปลี่ยนทั้งหมด
+### 7.2 `LEFT JOIN` (ดึงข้อมูลตารางซ้ายทั้งหมด แม้ตารางขวาจะไม่มีข้อมูลตรงกัน)
+หากหมวดหมู่ใดยังไม่มีสินค้า จะยังแสดงชื่อหมวดหมู่ออกมา โดยคอลัมน์ของสินค้าจะเป็น `NULL`:
 
 ```sql
--- อัปเดตราคาและจำนวนสต็อกของสินค้ารหัส id = 1
+SELECT 
+    c.id AS category_id,
+    c.name AS category_name,
+    COUNT(p.id) AS product_count
+FROM `categories` AS c
+LEFT JOIN `products` AS p ON c.id = p.category_id
+GROUP BY c.id, c.name
+ORDER BY product_count DESC;
+```
+
+---
+
+## 8. เจาะลึกคำสั่ง `UPDATE`: การแก้ไขข้อมูล
+
+> [!CAUTION]
+> **กฎเหล็กของ UPDATE:** ต้องระบุเงื่อนไข `WHERE` เสมอ มิฉะนั้นข้อมูลทุกแถวในตารางจะถูกแก้ไขเหมือนกันทั้งหมด!
+
+### 8.1 การแก้ไขข้อมูลเฉพาะเจาะจงตาม ID
+```sql
 UPDATE `products` 
 SET `price` = 1750.00, `amount` = 30 
 WHERE `id` = 1;
 ```
 
----
-
-### 4.5 คำสั่ง `DELETE` (ลบข้อมูล)
-
+### 8.2 การคำนวณค่าเดิมแบบ Dynamic (เช่น การตัดสต็อกเมื่อขายสินค้า)
 ```sql
--- ลบสินค้าที่มีรหัส id = 5
-DELETE FROM `products` 
-WHERE `id` = 5;
+-- ตัดสต็อกสินค้า id = 2 ออก 3 ชิ้น
+UPDATE `products` 
+SET `amount` = `amount` - 3 
+WHERE `id` = 2 AND `amount` >= 3;
+```
+
+### 8.3 การปรับราคาขึ้น 10% สำหรับสินค้าในหมวดหมู่ที่ 1
+```sql
+UPDATE `products` 
+SET `price` = `price` * 1.10 
+WHERE `category_id` = 1;
 ```
 
 ---
 
-## 5. แบบฝึกหัดทบทวนคำสั่ง SQL
-1. เขียนคำสั่ง SQL เพื่อค้นหาสินค้าที่มีจำนวนสต็อกเหลือน้อยกว่า 20 ชิ้น (`amount < 20`)
-2. เขียนคำสั่ง SQL เพื่อค้นหาสินค้าที่มีคำว่า "Wireless" อยู่ในชื่อ (ใช้ `LIKE '%Wireless%'`)
-3. ทดลองลบหมวดหมู่ `id = 1` ผ่าน phpMyAdmin สังเกตว่าระบบยอมให้ลบหรือไม่ เพราะเหตุใด? (ทบทวนเรื่อง `ON DELETE RESTRICT`)
+## 9. เจาะลึกคำสั่ง `DELETE`: การลบข้อมูล
+
+> [!CAUTION]
+> **กฎเหล็กของ DELETE:** ต้องมี `WHERE` เสมอเพื่อระบุแถวที่ต้องการลบ
+
+```sql
+-- ลบสินค้าชิ้นที่มีรหัส id = 9
+DELETE FROM `products` 
+WHERE `id` = 9;
+
+-- ลบสินค้าที่สต็อกหมดและสถานะปิดการใช้งาน
+DELETE FROM `products` 
+WHERE `amount` = 0 AND `status` = 'inactive';
+```
+
+---
+
+## 10. แบบฝึกหัดทบทวนคำสั่ง SQL เข้มข้น (10 ข้อพร้อมเฉลย)
+
+ให้ผู้เรียนฝึกเขียนและรันคำสั่งบน phpMyAdmin:
+
+| ข้อ | โจทย์ | คำสั่ง SQL เฉลย |
+| :---: | :--- | :--- |
+| **1** | ค้นหาสินค้าทั้งหมดที่มีราคาเกิน 1,000 บาท เรียงจากแพงไปถูก | `SELECT * FROM products WHERE price > 1000 ORDER BY price DESC;` |
+| **2** | ค้นหาสินค้าที่มีคำว่า "RGB" หรือ "Gaming" อยู่ในชื่อ | `SELECT * FROM products WHERE name LIKE '%RGB%' OR name LIKE '%Gaming%';` |
+| **3** | ค้นหาสินค้าที่สต็อกเหลือ 0 ถึง 10 ชิ้น | `SELECT * FROM products WHERE amount BETWEEN 0 AND 10;` |
+| **4** | แสดงชื่อสินค้า คู่กับชื่อหมวดหมู่ โดยใช้ `INNER JOIN` | `SELECT p.name, c.name AS category FROM products p INNER JOIN categories c ON p.category_id = c.id;` |
+| **5** | นับจำนวนสินค้าทั้งหมดในแต่ละหมวดหมู่ | `SELECT category_id, COUNT(*) FROM products GROUP BY category_id;` |
+| **6** | หามูลค่าสต็อกรวม (`price * amount`) ของสินค้าทั้งหมด | `SELECT SUM(price * amount) AS grand_total FROM products;` |
+| **7** | ค้นหาสินค้าที่มีราคาแพงที่สุด 3 อันดับแรก | `SELECT * FROM products ORDER BY price DESC LIMIT 3;` |
+| **8** | อัปเดตสินค้า id = 3 ให้เปลี่ยนชื่อและเพิ่มสต็อกอีก 5 ชิ้น | `UPDATE products SET name = 'จอ Gaming 27 นิ้ว 180Hz', amount = amount + 5 WHERE id = 3;` |
+| **9** | ค้นหาหมวดหมู่ที่ไม่มีสินค้าอยู่เลย (ใช้ `LEFT JOIN ... WHERE p.id IS NULL`) | `SELECT c.name FROM categories c LEFT JOIN products p ON c.id = p.category_id WHERE p.id IS NULL;` |
+| **10** | ลบสินค้าที่มีสต็อกเท่ากับ 0 และราคาต่ำกว่า 100 บาท | `DELETE FROM products WHERE amount = 0 AND price < 100;` |
