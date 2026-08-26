@@ -1,4 +1,4 @@
-﻿# ขั้นที่ 3: การสร้าง Database ผ่าน phpMyAdmin & คำสั่ง SQL ฉบับละเอียดสมบูรณ์
+# ขั้นที่ 3: การสร้าง Database ผ่าน phpMyAdmin & คำสั่ง SQL ฉบับละเอียดสมบูรณ์
 > **ระยะเวลาโดยประมาณ:** 45 - 60 นาที  
 > **เป้าหมาย:** เข้าใจการจัดหมวดหมู่คำสั่ง SQL (DDL, DML, DQL), การตั้งค่า Database บน phpMyAdmin ให้รองรับภาษาไทย 100%, การใช้งานแท็บ Designer และเจาะลึกไวยากรณ์คำสั่ง SQL ครบทุกมิติ (CRUD, Aggregate Functions, GROUP BY, HAVING, JOINs) พร้อมตัวอย่างจริงและโจทย์ฝึกฝน
 
@@ -336,48 +336,225 @@ HAVING COUNT(*) >= 2;
 
 ---
 
-## 7. การเชื่อมโยงตารางด้วย SQL JOINs
+## 7. การเชื่อมโยงตารางด้วย SQL JOINs (Visual & Detailed Master Guide)
 
-เมื่อข้อมูลถูกแยกออกเป็นหลายตารางตามหลัก Normalization เราใช้ **JOIN** เพื่อนำข้อมูลที่เกี่ยวข้องกันกลับมารวมกันแสดงผล
+เมื่อเราออกแบบฐานข้อมูลตามหลัก Normalization ข้อมูลจะถูกแยกออกเป็นหลายตาราง (เช่น แยกตารางสินค้าและหมวดหมู่) เมื่อต้องการนำข้อมูลกลับมารวมกันในรายงานหน้าจอเดียว เราจะใช้คำสั่ง **`JOIN`** โดยจับคู่ระหว่าง **Primary Key (PK)** ของตารางหนึ่ง กับ **Foreign Key (FK)** ของอีกตารางหนึ่ง
+
+---
+
+### 7.1 ข้อมูลตัวอย่างสำหรับทำความเข้าใจ (Sample Dataset)
+
+ลองพิจารณาข้อมูล 2 ตารางนี้:
+
+**ตารางซ้าย: `categories` (ตาราง A)**
+| id (PK) | name |
+| :---: | :--- |
+| **1** | อุปกรณ์คอมพิวเตอร์ |
+| **2** | เครื่องเขียน |
+| **3** | เครื่องใช้ไฟฟ้า |
+| **4** | เฟอร์นิเจอร์ *(หมวดหมู่นี้ยังไม่มีสินค้า)* |
+
+**ตารางขวา: `products` (ตาราง B)**
+| id (PK) | category_id (FK) | product_name | price |
+| :---: | :---: | :--- | :---: |
+| 101 | **1** | คีย์บอร์ด RGB | 1,890 |
+| 102 | **1** | เมาส์ไร้สาย | 650 |
+| 103 | **2** | สมุดบันทึก A5 | 85 |
+| 104 | **NULL** | สินค้าตัวอย่างทดลอง *(ไม่มีหมวดหมู่)* | 0 |
+
+---
+
+### 7.2 แผนภาพจับคู่ข้อมูลแบบเห็นภาพจริง (Row-by-Row Matching Diagram)
 
 ```text
-       INNER JOIN                   LEFT JOIN
-  ┌─────────┬─────────┐       ┌─────────┬─────────┐
-  │         │ ครบทั้ง  │       │ ตารางซ้าย│ ครบทั้ง  │
-  │ ตารางซ้าย│ 2 ตาราง │       │ ทั้งหมด │ 2 ตาราง │
-  │         │ (Match) │       │ (All L) │ (Match) │
-  └─────────┴─────────┘       └─────────┴─────────┘
-```
-
-### 7.1 `INNER JOIN` (ดึงเฉพาะแถวที่ข้อมูลตรงกันทั้งสองฝั่ง)
-
-```sql
-SELECT 
-    p.id AS product_id,
-    p.name AS product_name,
-    c.name AS category_name,
-    p.price,
-    p.amount
-FROM `products` AS p
-INNER JOIN `categories` AS c ON p.category_id = c.id
-ORDER BY p.id ASC;
+  ตารางซ้าย: categories (A)                ตารางขวา: products (B)
+ ┌────────┬────────────────────┐         ┌─────┬─────────────┬──────────────┐
+ │ id (PK)│ name               │         │ id  │category_idFK│ product_name │
+ ├────────┼────────────────────┤         ├─────┼─────────────┼──────────────┤
+ │   [1]  │ อุปกรณ์คอมพิวเตอร์ ◄─────┬───┤ 101 │     [1]     │ คีย์บอร์ด RGB│
+ │        │                    │     └───┤ 102 │     [1]     │ เมาส์ไร้สาย  │
+ │   [2]  │ เครื่องเขียน       ◄─────────┤ 103 │     [2]     │ สมุดบันทึก A5│
+ │   [3]  │ เครื่องใช้ไฟฟ้า    │         │ 104 │    [NULL]   │ สินค้าตัวอย่าง│
+ │   [4]  │ เฟอร์นิเจอร์       │         └─────┴─────────────┴──────────────┘
+ └────────┴────────────────────┘
+   (ไม่มีสินค้าเชื่อมมาที่ 3, 4)             (ไม่มีหมวดหมู่อ้างอิงใน 104)
 ```
 
 ---
 
-### 7.2 `LEFT JOIN` (ดึงข้อมูลตารางซ้ายทั้งหมด แม้ตารางขวาจะไม่มีข้อมูลตรงกัน)
-หากหมวดหมู่ใดยังไม่มีสินค้า จะยังแสดงชื่อหมวดหมู่ออกมา โดยคอลัมน์ของสินค้าจะเป็น `NULL`:
+### 7.3 สรุปแผนภาพเวนน์ 7 รูปแบบของ SQL JOINs (Venn Diagrams)
+
+```mermaid
+graph TD
+    subgraph "1. INNER JOIN (ตรงกันทั้งสองฝั่ง)"
+        A1(( ตารางซ้าย A )) --- M1(( ** ซ้อนทับ **\n MATCH )) --- B1(( ตารางขวา B ))
+    end
+
+    subgraph "2. LEFT JOIN (ซ้ายทั้งหมด + ขวาที่ตรง)"
+        A2(( ** ตารางซ้าย A **\n (ทั้งหมด) )) --- M2(( ** ซ้อนทับ **\n MATCH )) --- B2(( ตารางขวา B ))
+    end
+
+    subgraph "3. RIGHT JOIN (ขวาทั้งหมด + ซ้ายที่ตรง)"
+        A3(( ตารางซ้าย A )) --- M3(( ** ซ้อนทับ **\n MATCH )) --- B3(( ** ตารางขวา B **\n (ทั้งหมด) ))
+    end
+
+    subgraph "4. LEFT EXCLUSIVE JOIN (ซ้ายที่ไม่มีในขวา)"
+        A4(( ** ตารางซ้าย A **\n (เฉพาะที่ไม่มีคู่) )) --- M4(( ซ้อนทับ\n [ตัดทิ้ง] )) --- B4(( ตารางขวา B ))
+    end
+```
+
+---
+
+### 7.4 เจาะลึกและเปรียบเทียบผลลัพธ์ของแต่ละ JOIN
+
+---
+
+#### 🔹 รูปแบบที่ 1: `INNER JOIN` (เฉพาะแถวที่จับคู่กันได้สมบูรณ์)
+> **แนวคิด:** ดึงเฉพาะสินค้าที่มีหมวดหมู่ถูกต้อง **และ** หมวดหมู่นั้นต้องมีสินค้าอยู่จริง (Intersection)
+
+```sql
+SELECT 
+    p.id AS product_id,
+    p.product_name,
+    c.name AS category_name,
+    p.price
+FROM `categories` AS c
+INNER JOIN `products` AS p ON c.id = p.category_id;
+```
+
+📊 **ผลลัพธ์ที่ได้ (Result):**
+| product_id | product_name | category_name | price | หมายเหตุ |
+| :---: | :--- | :--- | :---: | :--- |
+| 101 | คีย์บอร์ด RGB | อุปกรณ์คอมพิวเตอร์ | 1,890 | ✅ Match (id 1) |
+| 102 | เมาส์ไร้สาย | อุปกรณ์คอมพิวเตอร์ | 650 | ✅ Match (id 1) |
+| 103 | สมุดบันทึก A5 | เครื่องเขียน | 85 | ✅ Match (id 2) |
+
+*(ตัดหมวดหมู่ 3, 4 ออกเพราะไม่มีสินค้า และตัดสินค้า 104 ออกเพราะไม่มีหมวดหมู่)*
+
+---
+
+#### 🔹 รูปแบบที่ 2: `LEFT JOIN` หรือ `LEFT OUTER JOIN` (ตารางซ้ายมาทั้งหมด)
+> **แนวคิด:** ดึง **หมวดหมู่ทุกรายการ (ตาราง A)** ออกมาให้ครบ แม้ว่าหมวดหมู่นั้นจะยังไม่มีสินค้าชิ้นใดเลยก็ตาม (ข้อมูลฝั่งขวาจะเป็น `NULL`)
 
 ```sql
 SELECT 
     c.id AS category_id,
     c.name AS category_name,
-    COUNT(p.id) AS product_count
+    p.product_name,
+    p.price
+FROM `categories` AS c
+LEFT JOIN `products` AS p ON c.id = p.category_id;
+```
+
+📊 **ผลลัพธ์ที่ได้ (Result):**
+| category_id | category_name | product_name | price | หมายเหตุ |
+| :---: | :--- | :--- | :---: | :--- |
+| 1 | อุปกรณ์คอมพิวเตอร์ | คีย์บอร์ด RGB | 1,890 | ✅ มีสินค้า |
+| 1 | อุปกรณ์คอมพิวเตอร์ | เมาส์ไร้สาย | 650 | ✅ มีสินค้า |
+| 2 | เครื่องเขียน | สมุดบันทึก A5 | 85 | ✅ มีสินค้า |
+| 3 | เครื่องใช้ไฟฟ้า | *NULL* | *NULL* | ⚠️ ไม่มีสินค้า แต่ยังแสดงหมวดหมู่ |
+| 4 | เฟอร์นิเจอร์ | *NULL* | *NULL* | ⚠️ ไม่มีสินค้า แต่ยังแสดงหมวดหมู่ |
+
+---
+
+#### 🔹 รูปแบบที่ 3: `RIGHT JOIN` หรือ `RIGHT OUTER JOIN` (ตารางขวามาทั้งหมด)
+> **แนวคิด:** ดึง **สินค้าทุกรายการ (ตาราง B)** ออกมาให้ครบ แม้ว่าสินค้าชิ้นนั้นจะไม่ได้ระบุหมวดหมู่ (`category_id = NULL`) ก็ตาม
+
+```sql
+SELECT 
+    p.id AS product_id,
+    p.product_name,
+    c.name AS category_name,
+    p.price
+FROM `categories` AS c
+RIGHT JOIN `products` AS p ON c.id = p.category_id;
+```
+
+📊 **ผลลัพธ์ที่ได้ (Result):**
+| product_id | product_name | category_name | price | หมายเหตุ |
+| :---: | :--- | :--- | :---: | :--- |
+| 101 | คีย์บอร์ด RGB | อุปกรณ์คอมพิวเตอร์ | 1,890 | ✅ Match |
+| 102 | เมาส์ไร้สาย | อุปกรณ์คอมพิวเตอร์ | 650 | ✅ Match |
+| 103 | สมุดบันทึก A5 | เครื่องเขียน | 85 | ✅ Match |
+| 104 | สินค้าตัวอย่างทดลอง | *NULL* | 0 | ⚠️ สินค้าไม่มีหมวดหมู่ แต่ยังแสดง |
+
+---
+
+#### 🔹 รูปแบบที่ 4: `LEFT EXCLUSIVE JOIN` (หาเฉพาะตารางซ้ายที่ "ไม่มีคู่")
+> **แนวคิด:** ใช้หา **"หมวดหมู่ที่ยังไม่มีสินค้าวางขายแม้แต่ชิ้นเดียว"** โดยทำ `LEFT JOIN` แล้วเพิ่มเงื่อนไข `WHERE p.id IS NULL`
+
+```sql
+SELECT 
+    c.id AS empty_category_id,
+    c.name AS empty_category_name
 FROM `categories` AS c
 LEFT JOIN `products` AS p ON c.id = p.category_id
-GROUP BY c.id, c.name
-ORDER BY product_count DESC;
+WHERE p.id IS NULL;
 ```
+
+📊 **ผลลัพธ์ที่ได้ (Result):**
+| empty_category_id | empty_category_name |
+| :---: | :--- |
+| 3 | เครื่องใช้ไฟฟ้า |
+| 4 | เฟอร์นิเจอร์ |
+
+💡 *ประโยชน์ทางธุรกิจ: ใช้สร้างรายงานตรวจสอบหมวดหมู่ร้าง หรือหมวดหมู่ที่ยังไม่ได้ลงสินค้าเข้าระบบ*
+
+---
+
+#### 🔹 รูปแบบที่ 5: `CROSS JOIN` (ผลคูณคาร์ทีเซียน - Cartesian Product)
+> **แนวคิด:** นำทุกแถวของตารางซ้าย ($N$ แถว) มาจับคู่กับทุกแถวของตารางขวา ($M$ แถว) ทั้งหมด ผลลัพธ์ที่ได้คือ $N \times M$ แถว  
+> *มักใช้ในการสร้าง Combination เช่น จับคู่ ไซส์เสื้อ (S, M, L) $\times$ สีเสื้อ (แดง, เขียว, น้ำเงิน)*
+
+```sql
+SELECT c.name AS category, p.product_name
+FROM `categories` AS c
+CROSS JOIN `products` AS p;
+```
+
+---
+
+### 7.5 การเชื่อมโยงมากกว่า 2 ตาราง (Multi-Table JOIN: 3+ Tables)
+
+ในระบบจริง เช่น ระบบสั่งซื้อสินค้า (E-Commerce) ข้อมูลจะเชื่อมโยงกันมากกว่า 2 ตาราง:
+
+```mermaid
+graph LR
+    ORDERS[ตาราง orders\n ใบสั่งซื้อ] 
+    -->|id = order_id| ORDER_ITEMS[ตาราง order_items\n รายการสินค้าในบิล]
+    ORDER_ITEMS 
+    -->|product_id = id| PRODUCTS[ตาราง products\n ข้อมูลสินค้า]
+    PRODUCTS 
+    -->|category_id = id| CATEGORIES[ตาราง categories\n หมวดหมู่]
+```
+
+#### ตัวอย่างคำสั่ง SQL ดึงข้อมูลบิลสั่งซื้อพร้อมชื่อสินค้าและหมวดหมู่:
+```sql
+SELECT 
+    o.id AS order_id,
+    o.order_date,
+    p.name AS product_name,
+    c.name AS category_name,
+    oi.quantity,
+    oi.unit_price,
+    (oi.quantity * oi.unit_price) AS subtotal
+FROM `orders` AS o
+INNER JOIN `order_items` AS oi ON o.id = oi.order_id
+INNER JOIN `products` AS p ON oi.product_id = p.id
+INNER JOIN `categories` AS c ON p.category_id = c.id
+WHERE o.id = 1001;
+```
+
+---
+
+### 7.6 สรุปแนวทางเลือกใช้งาน JOIN (Decision Cheatsheet)
+
+| สถานการณ์ / โจทย์ทางธุรกิจ | ชนิด JOIN ที่ควรเลือก | ตัวอย่างโค้ด |
+| :--- | :---: | :--- |
+| แสดงรายการสินค้าพร้อมชื่อหมวดหมู่ในหน้าเว็บปกติ | **`INNER JOIN`** | `FROM products p INNER JOIN categories c ON p.category_id = c.id` |
+| แสดงตารางรายงานสรุปหมวดหมู่ทั้งหมด พร้อมจำนวนสินค้าในแต่ละหมวด (แม้เป็น 0 ชิ้น) | **`LEFT JOIN` + `COUNT()`** | `FROM categories c LEFT JOIN products p ON c.id = p.category_id GROUP BY c.id` |
+| ค้นหาหมวดหมู่ที่ไม่มีสินค้าอยู่เลย | **`LEFT JOIN ... WHERE ... IS NULL`** | `FROM categories c LEFT JOIN products p ON c.id = p.category_id WHERE p.id IS NULL` |
+| จับคู่สร้างตารางตัวเลือกสินค้า (เช่น ขนาด $\times$ สี) | **`CROSS JOIN`** | `FROM sizes CROSS JOIN colors` |
 
 ---
 
